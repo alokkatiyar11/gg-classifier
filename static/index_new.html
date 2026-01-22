@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+@author: Alok Katiyar
+Seattle University, ARIN 5360
+@see: https://catalog.seattleu.edu/preview_course_nopop.php?catoid=55&coid=190380
+@version: 0.1.0+w26
+-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galactic Gadgets — CNN Image Classifier</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card: rgba(255,255,255,.08);
+      --card2: rgba(255,255,255,.10);
+      --border: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --accent:#22c55e;
+      --accent2:#7c3aed;
+      --danger:#ef4444;
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      padding: 44px 16px;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(900px 520px at 15% 0%, rgba(124,58,237,.35), transparent 55%),
+        radial-gradient(900px 520px at 85% 20%, rgba(34,197,94,.25), transparent 55%),
+        linear-gradient(180deg, #0b1220, #0a1020);
+    }
+
+    .wrap{ max-width: 980px; margin: 0 auto; }
+
+    /* Header */
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: 14px;
+    }
+    .logo{
+      width: 52px; height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      box-shadow: 0 16px 44px rgba(0,0,0,.40);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo:after{
+      content:"";
+      position:absolute; inset:-40%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.7), transparent 55%);
+      transform: rotate(18deg);
+      opacity:.55;
+    }
+    h1{ margin:0; font-size: 22px; letter-spacing:.2px; }
+    .subtitle{
+      margin:6px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .meta{
+      text-align:right;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.06);
+    }
+    .dot{
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245,158,11,.12);
+    }
+    .dot.ok{
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(34,197,94,.12);
+    }
+
+    /* Layout */
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px){
+      .header{ flex-direction:column; }
+      .meta{ text-align:left; }
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card-hd{
+      padding: 16px 18px;
+      background: rgba(255,255,255,.05);
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap: 12px;
+    }
+    .card-hd h2{ margin:0; font-size: 14px; letter-spacing:.2px; }
+    .card-hd small{ color: var(--muted); }
+
+    .card-bd{ padding: 16px 18px 18px; }
+
+    /* Dropzone */
+    .drop{
+      border: 1px dashed rgba(255,255,255,.28);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 260px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      gap: 10px;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      position:relative;
+    }
+    .drop.dragover{
+      border-color: rgba(124,58,237,.8);
+      background: rgba(124,58,237,.12);
+      transform: translateY(-1px);
+    }
+
+    .icon{
+      width: 52px; height: 52px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.12);
+      display:grid;
+      place-items:center;
+      font-size: 22px;
+    }
+    .muted{ color: var(--muted); }
+
+    input[type="file"]{ display:none; }
+
+    .actions{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      justify-content:center;
+      margin-top: 8px;
+    }
+
+    .btn{
+      appearance:none;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: transform .08s ease, background .12s ease, border-color .12s ease;
+      display:inline-flex;
+      gap: 8px;
+      align-items:center;
+      justify-content:center;
+      min-width: 140px;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.09); }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; transform:none; }
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(124,58,237,.95), rgba(34,197,94,.85));
+      border-color: rgba(255,255,255,.20);
+    }
+    .btn.primary:hover{ background: linear-gradient(135deg, rgba(124,58,237,1), rgba(34,197,94,.95)); }
+    .btn.ghost{
+      background: transparent;
+    }
+
+    /* Preview */
+    .preview{
+      margin-top: 14px;
+      width:100%;
+      display:none;
+      gap: 12px;
+      align-items:flex-start;
+    }
+    .preview img{
+      width: 100%;
+      max-width: 380px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.2);
+      box-shadow: 0 10px 35px rgba(0,0,0,.35);
+    }
+    .filemeta{
+      width:100%;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* Results */
+    .results{
+      display:none;
+      padding: 16px 18px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 16px;
+    }
+    .big{
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing:.2px;
+    }
+    .row{
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      align-items:center;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .bar{
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      margin-top: 8px;
+    }
+    .bar > div{
+      height:100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(34,197,94,.95), rgba(124,58,237,.90));
+      transition: width .25s ease;
+    }
+
+    .top5{
+      margin-top: 14px;
+      display:grid;
+      gap: 8px;
+    }
+    .top5-item{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.10);
+      font-size: 13.5px;
+    }
+    .tag{
+      font-weight: 700;
+      color: rgba(255,255,255,.86);
+    }
+    .pct{
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loading{
+      display:inline-flex;
+      gap: 8px;
+      align-items:center;
+      color: var(--muted);
+      font-style: italic;
+      font-size: 13.5px;
+      margin-top: 10px;
+    }
+    .spinner{
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.25);
+      border-top-color: rgba(255,255,255,.75);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error{
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(239,68,68,.35);
+      background: rgba(239,68,68,.10);
+      color: rgba(255,255,255,.88);
+      font-size: 13.5px;
+    }
+
+    /* Side card */
+    .info{
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .info ul{ margin: 10px 0 0; padding-left: 18px; }
+    .info li{ margin: 8px 0; }
+
+    .footer{
+      margin-top: 14px;
+      color: rgba(255,255,255,.5);
+      font-size: 12px;
+      text-align:center;
+    }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Galactic Gadgets — CNN Classifier</h1>
+        <p class="subtitle">Upload an image and get the model’s prediction + top-5 probabilities.</p>
+      </div>
+    </div>
+
+    <div class="meta">
+      <div><strong>ARIN 5360</strong> · Seattle University</div>
+      <div>Author: Alok Katiyar</div>
+      <div class="pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Checking model…</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- Upload / Preview -->
+    <div class="card">
+      <div class="card-hd">
+        <h2>Upload an Image</h2>
+        <small>PNG/JPG supported</small>
+      </div>
+      <div class="card-bd">
+        <div id="dropZone" class="drop">
+          <div class="icon">🖼️</div>
+          <div>
+            <div style="font-weight:800;">Drag & drop your image here</div>
+            <div class="muted" style="margin-top:4px;">or browse to select a file</div>
+          </div>
+
+          <input type="file" id="imageInput" accept="image/*" />
+          <div class="actions">
+            <button class="btn ghost" id="browseBtn" type="button">📁 Browse</button>
+            <button class="btn primary" id="classifyBtn" type="button" onclick="uploadImage()" disabled>⚡ Classify</button>
+            <button class="btn" id="clearBtn" type="button" onclick="clearSelection()" disabled>↩ Clear</button>
+          </div>
+
+          <div class="preview" id="previewWrap">
+            <img id="previewImg" alt="Preview" />
+            <div class="filemeta" id="fileMeta"></div>
+          </div>
+
+          <div class="loading" id="loading" style="display:none;">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Running inference…</span>
+          </div>
+
+          <div id="errorBox" class="error" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results / Info -->
+    <div class="card">
+      <div class="card-hd">
+        <h2>Results</h2>
+        <small>Top-5 ranked outputs</small>
+      </div>
+      <div class="card-bd">
+        <div id="results" class="results"></div>
+
+        <div class="info" style="margin-top:14px;">
+          <div style="font-weight:800; color: rgba(255,255,255,.86);">Notes</div>
+          <ul>
+            <li>This is a Lab 2 FastAPI inference UI (single-page frontend).</li>
+            <li>Endpoint: <code>/predict</code> (multipart form upload).</li>
+            <li>Health: <code>/health</code> loads the model at startup.</li>
+          </ul>
+        </div>
+
+        <div class="footer">© 2026 · Built for ARIN 5360</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const imageInput = document.getElementById('imageInput');
+  const dropZone = document.getElementById('dropZone');
+  const browseBtn = document.getElementById('browseBtn');
+  const classifyBtn = document.getElementById('classifyBtn');
+  const clearBtn = document.getElementById('clearBtn');
+
+  const previewWrap = document.getElementById('previewWrap');
+  const previewImg = document.getElementById('previewImg');
+  const fileMeta = document.getElementById('fileMeta');
+  const resultsDiv = document.getElementById('results');
+
+  const loading = document.getElementById('loading');
+  const errorBox = document.getElementById('errorBox');
+
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+
+  // Prefer relative endpoints (works in any deployment)
+  const PREDICT_URL = '/predict';
+  const HEALTH_URL = '/health';
+
+  function showError(msg){
+    errorBox.style.display = 'block';
+    errorBox.innerHTML = `❌ ${msg}`;
+  }
+  function clearError(){
+    errorBox.style.display = 'none';
+    errorBox.innerHTML = '';
+  }
+
+  function setLoading(isLoading){
+    loading.style.display = isLoading ? 'inline-flex' : 'none';
+    classifyBtn.disabled = isLoading || !imageInput.files[0];
+    browseBtn.disabled = isLoading;
+    clearBtn.disabled = isLoading || !imageInput.files[0];
+  }
+
+  function humanSize(bytes){
+    const units = ['B','KB','MB','GB'];
+    let b = bytes, i = 0;
+    while(b >= 1024 && i < units.length-1){ b/=1024; i++; }
+    return `${b.toFixed(i===0?0:1)} ${units[i]}`;
+  }
+
+  function onFileSelected(file){
+    clearError();
+    resultsDiv.style.display = 'none';
+    resultsDiv.innerHTML = '';
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewImg.src = e.target.result;
+      previewWrap.style.display = 'flex';
+
+      fileMeta.innerHTML = `
+        <div><strong>File:</strong> ${file.name}</div>
+        <div><strong>Type:</strong> ${file.type || 'unknown'}</div>
+        <div><strong>Size:</strong> ${humanSize(file.size)}</div>
+      `;
+    };
+    reader.readAsDataURL(file);
+
+    classifyBtn.disabled = false;
+    clearBtn.disabled = false;
+  }
+
+  // Browse button
+  browseBtn.addEventListener('click', () => imageInput.click());
+
+  // File input change
+  imageInput.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if(file) onFileSelected(file);
+  });
+
+  // Drag & drop
+  ['dragenter','dragover'].forEach(evt => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.add('dragover');
+    });
+  });
+  ['dragleave','drop'].forEach(evt => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove('dragover');
+    });
+  });
+  dropZone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(file){
+      // populate the file input so uploadImage() can read it
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      imageInput.files = dt.files;
+      onFileSelected(file);
+    }
+  });
+
+  // Clear
+  function clearSelection(){
+    imageInput.value = '';
+    previewWrap.style.display = 'none';
+    previewImg.src = '';
+    fileMeta.innerHTML = '';
+    resultsDiv.style.display = 'none';
+    resultsDiv.innerHTML = '';
+    clearError();
+    classifyBtn.disabled = true;
+    clearBtn.disabled = true;
+  }
+  window.clearSelection = clearSelection;
+
+  // Health check (optional, but looks nice)
+  async function checkHealth(){
+    try{
+      const res = await fetch(HEALTH_URL);
+      if(!res.ok) throw new Error('health check failed');
+      const data = await res.json();
+      if(data.model_loaded){
+        statusDot.classList.add('ok');
+        statusText.textContent = 'Model loaded';
+      } else {
+        statusDot.classList.remove('ok');
+        statusText.textContent = 'Model not loaded';
+      }
+    }catch(e){
+      statusDot.classList.remove('ok');
+      statusText.textContent = 'Server not reachable';
+    }
+  }
+  checkHealth();
+
+  // Upload & classify
+  async function uploadImage(){
+    clearError();
+
+    const file = imageInput.files[0];
+    if(!file){
+      showError('Please select an image first.');
+      return;
+    }
+
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try{
+      const response = await fetch(PREDICT_URL, {
+        method: 'POST',
+        body: formData
+      });
+
+      if(!response.ok){
+        throw new Error('Prediction failed (check /predict endpoint and server logs).');
+      }
+
+      const data = await response.json();
+      displayResults(data);
+
+    }catch(err){
+      console.error(err);
+      showError(`${err.message} — Make sure FastAPI is running.`);
+    }finally{
+      setLoading(false);
+    }
+  }
+  window.uploadImage = uploadImage;
+
+  // Display results (supports dicts OR tuple-arrays)
+  function displayResults(data){
+    const predicted = data.predicted_class ?? 'Unknown';
+    const conf = Number(data.confidence ?? 0);
+
+    const top5 = (data.top_5_predictions ?? []).map((pred) => {
+      // supports:
+      // {class_name: "...", probability: 0.9}
+      // OR ["...", 0.9]
+      const className = (pred && (pred.class_name ?? pred[0])) ?? 'Unknown';
+      const prob = Number((pred && (pred.probability ?? pred[1])) ?? 0);
+      return { className, prob };
+    });
+
+    const confPct = Math.max(0, Math.min(100, conf * 100));
+
+    resultsDiv.style.display = 'block';
+    resultsDiv.innerHTML = `
+      <p class="big">Prediction: ${predicted}</p>
+      <div class="row">
+        <span>Confidence</span>
+        <span>${confPct.toFixed(2)}%</span>
+      </div>
+      <div class="bar" aria-label="Confidence bar">
+        <div style="width:${confPct}%;"></div>
+      </div>
+
+      <div class="top5">
+        <div class="row" style="margin-top:14px;">
+          <span style="color: rgba(255,255,255,.86); font-weight:800;">Top 5 Predictions</span>
+          <span class="muted">probability</span>
+        </div>
+
+        ${top5.map((p, idx) => `
+          <div class="top5-item">
+            <span class="tag">${idx+1}. ${p.className}</span>
+            <span class="pct">${(p.prob*100).toFixed(2)}%</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+</script>
+</body>
+</html>

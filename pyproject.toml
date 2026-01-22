@@ -1,0 +1,62 @@
+[project]
+name = "gg-classifier"
+version = "0.1.0"
+description = "Galactic Gadgets CIFAR-10 image classifier (FastAPI + PyTorch)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.128.0",
+    "httpx>=0.28.1",
+    "pillow>=12.1.0",
+    "pydantic>=2.12.5",
+    "pytest>=9.0.2",
+    "pytest-asyncio>=1.3.0",
+    "pytest-cov>=7.0.0",
+    "python-multipart>=0.0.21",
+    "ruff>=0.14.13",
+    "torch>=2.9.1",
+    "torchvision>=0.24.1",
+    "uvicorn>=0.40.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+addopts = [
+  "-q",
+  "--strict-markers",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+fail_under = 80
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+fix = false
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = []
+preview = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]   # ignore docstring checks in tests (optional)
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+
+[tool.uv.workspace]
+members = [
+    "gg-classifier",
+]
